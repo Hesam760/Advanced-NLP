@@ -1,0 +1,83 @@
+# All Phase 3 experiment settings; defaults reproduce the original run.
+phase: 3
+version: 2
+seed: 42
+models:
+  llm:
+    name: Qwen/Qwen3.5-9B
+    quantization: nf4
+    load_in_4bit: true
+    double_quantization: true
+    compute_dtype: float16
+    model_dtype: float16
+    device_map: auto
+    attention_implementation: sdpa
+    low_cpu_mem_usage: true
+    do_sample: false
+    enable_thinking: false
+  baseline_embedder: Qwen/Qwen3-Embedding-4B
+generation:
+  max_context_tokens: 1800
+  max_input_tokens: 6144
+  max_new_tokens: 160
+  prompt_text: 'You answer English multi-hop questions using ONLY the passages in the context. Combine
+    facts across passages when needed. If there is not enough evidence for every necessary step, do not
+    guess: abstain. Output exactly one JSON object with keys: answer (short string), cited (list of supporting
+    doc_id strings), abstained (boolean). For an unsupported answer, use {"answer":"","cited":[],"abstained":true}.
+    Citations must contain only document IDs in the supplied context. No markdown, no reasoning, no extra
+    prose.'
+  graph_token_reserve: 300
+  graph_header: 'Graph relations (silver; verify against source passages):'
+extraction:
+  max_new_tokens: 1024
+  prompt_text: Extract factual knowledge triples explicitly stated in the English passage. Use the title
+    to identify the main entity when appropriate. Use concise relation names, for example director, performer,
+    father, spouse, country of citizenship, country of origin, date of birth, publication date. Relations
+    are not restricted to these examples. Copy each object verbatim from the passage text. Do not infer
+    or invent facts. Return only a JSON array of objects with keys "subject", "relation", "object", all
+    non-empty strings. Return [] if there are no explicit facts. No markdown.
+  precision_sample_size: 30
+graph:
+  max_seeds: 8
+  max_neighbors: 12
+  max_edges: 180
+  max_node_degree: 100
+  stopwords: a an the of in on at to by for from is was were are be who what which when where did do does
+    had has have and or not no yes same later earlier born died film movie song country person year name
+    more less most first second how many old new than it its their he she his her
+retrieval:
+  final_k: 10
+  rrf_k: 60
+data:
+  corpus_size: 3882
+  questions_per_split: 300
+  subset_size: 200
+execution:
+  run_optional: true
+  output_name: phase3_src
+  archive_name: Phase3_SRC_Outputs
+runs:
+  dev_graphrag_k2:
+    name: graphrag_k2
+    split: dev
+    depth: 2
+    fuse: true
+    optional: false
+  hidden_graphrag_k2:
+    name: graphrag_k2
+    split: hidden
+    depth: 2
+    fuse: true
+    optional: false
+  dev_graphrag_k1:
+    name: graphrag_k1
+    split: dev
+    depth: 1
+    fuse: true
+    optional: true
+  dev_graph_only_k2:
+    name: graph_only_k2
+    split: dev
+    depth: 2
+    fuse: false
+    optional: true
